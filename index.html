@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistem Keputusan Kejohanan Olahraga SK Mapan-Mapan, Pitas Kali Ke-18 Tahun 2025</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --bg-overlay: rgba(0,0,0,0.45);
+      --card-bg: rgba(255,255,255,0.92);
+    }
+    body{
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0; padding:0;
+      background-image: url('https://images.unsplash.com/photo-1508253578933-c8eec8f8f6e2?q=80&w=1920&auto=format&fit=crop&ixlib=rb-4.0.3&s=3d18f3e6f3a8b6a2b1a7c6d3f9e8a6a2');
+      background-size: cover; background-position: center;
+      color: #222;
+      min-height:100vh;
+    }
+    .overlay{
+      background: linear-gradient(180deg,var(--bg-overlay), rgba(0,0,0,0.25));
+      min-height:100vh; padding:28px 16px;
+    }
+    .container-card{backdrop-filter: blur(6px); border-radius:14px; padding:20px; background:var(--card-bg); box-shadow:0 8px 30px rgba(2,6,23,0.25)}
+    .team-chip{display:inline-block;padding:4px 8px;border-radius:999px;font-weight:600;color:#fff}
+    .nowrap{white-space:nowrap}
+    .search-row{gap:0.5rem}
+    .team-legend span{display:inline-block;margin-right:.75rem;padding:.35rem .6rem;border-radius:999px;color:#fff;font-weight:600}
+    .bg-stadium{height:160px;border-radius:10px;background:linear-gradient(0deg, rgba(0,0,0,0.25), rgba(0,0,0,0.05)); display:flex;align-items:center;padding:16px;color:#fff}
+    .mt-12{margin-top:12px}
+    footer small{opacity:.85}
+    /* team colors placeholder (will be set dynamically) */
+  </style>
+</head>
+<body>
+<div class="overlay">
+  <div class="container">
+    <div class="container-card">
+      <div class="d-flex align-items-start gap-3">
+        <div style="flex:1">
+          <h1 class="h4 mb-1">Sistem Keputusan Kejohanan Olahraga</h1>
+          <div class="text-muted">SK Mapan-Mapan, Pitas — Kali Ke-18 (2025)</div>
+        </div>
+        <div style="min-width:160px;text-align:right">
+          <a class="btn btn-light btn-sm" id="download-csv-top"><i class="fa fa-download"></i> Muat Turun CSV</a><br>
+          <small class="text-muted">Fail: gabungan PADANG + BALAPAN</small>
+        </div>
+      </div>
+
+      <div class="bg-stadium mt-3">
+        <div style="flex:1">
+          <h3 class="mb-0">Lihat Keputusan & Analisis</h3>
+          <div class="text-light small">Cari, tapis, tambah keputusan, dan lihat pungutan pingat (mata) setiap pasukan.</div>
+        </div>
+        <div style="text-align:right;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/6/6d/Running_track_example.jpg" alt="stadium" style="height:96px;border-radius:8px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.35)">
+        </div>
+      </div>
+
+      <div class="row mt-3">
+        <div class="col-lg-8">
+          <div class="card p-3 mb-3">
+            <div class="d-flex align-items-center search-row">
+              <input id="q" class="form-control" placeholder="Cari nama peserta atau acara (contoh: 'LOMBAT JAUH' atau 'MOHD ROYY')" />
+              <select id="filter-event" class="form-select" style="max-width:320px">
+                <option value="">-- Tapis mengikut Acara (semua) --</option>
+              </select>
+              <select id="filter-team" class="form-select" style="max-width:220px">
+                <option value="">-- Tapis mengikut Pasukan (semua) --</option>
+              </select>
+              <button class="btn btn-success" id="apply">Tapis</button>
+              <button class="btn btn-outline-danger" id="reset">Reset</button>
+            </div>
+          </div>
+
+          <section id="results"></section>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card p-3 mb-3">
+            <h6 class="mb-2">Legenda Pasukan</h6>
+            <div id="team-legend" class="team-legend mb-2"></div>
+            <hr>
+            <h6 class="mb-2">Pungutan Pingat & Mata</h6>
+            <div id="medal-table"></div>
+            <hr>
+            <h6 class="mb-2">Tambah Keputusan (manual)</h6>
+            <form id="add-form" class="mb-2">
+              <div class="mb-2">
+                <select id="add-event" class="form-select" required></select>
+              </div>
+              <div class="mb-2">
+                <input id="add-pos" class="form-control" placeholder="Posisi (1/2/3/4...)" required>
+              </div>
+              <div class="mb-2">
+                <input id="add-name" class="form-control" placeholder="Nama peserta" required>
+              </div>
+              <div class="mb-2">
+                <input id="add-result" class="form-control" placeholder="Keputusan (contoh: 12.34 s / 3.50 M)" required>
+              </div>
+              <div class="mb-2">
+                <select id="add-team" class="form-select" required></select>
+              </div>
+              <div class="d-grid">
+                <button class="btn btn-primary" type="submit">Tambah Keputusan</button>
+              </div>
+            </form>
+            <small class="text-muted">Skor mata: <strong>1st=5, 2nd=3, 3rd=1</strong>. Keputusan yang ditambah disimpan di sesi (tidak kekal).</small>
+          </div>
+
+          <div class="card p-3">
+            <h6 class="mb-2">Cara Terbitkan (hosting percuma)</h6>
+            <ol class="small">
+              <li>Muat naik fail HTML ke <strong>GitHub</strong> dan aktifkan <em>GitHub Pages</em> (percuma).</li>
+              <li>Atau gunakan <strong>Netlify</strong> / <strong>Vercel</strong> untuk terus drag-and-drop.</li>
+            </ol>
+            <a class="btn btn-outline-secondary btn-sm mt-2" href="https://pages.github.com/" target="_blank">GitHub Pages</a>
+            <a class="btn btn-outline-secondary btn-sm mt-2" href="https://www.netlify.com/" target="_blank">Netlify</a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="mt-3 text-muted small">Dibina dengan sumber berlesen percuma (Bootstrap, Unsplash). Data digabungkan dari fail PDF yang dimuat naik.</footer>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ----------------------- DATA (digabung dari dua PDF) ----------------------- */
+/* Padang (sudah) */
+const dataPadang = [
+  {id: "P1", title:"LOMPAT JAUH LELAKI 12 TKB", winners:[
+    {pos:1,name:"MOHD ROYY SHAFIEY",result:"3.60 M",team:"RENTAP"},
+    {pos:2,name:"MUHAMMAD EKWAL DON BIN ABDULLAH",result:"3.51 M",team:"MAT SALLEH"},
+    {pos:3,name:"MOHAMMAD RENDI BOY BIN ABDULLAH",result:"3.50 M",team:"HANG TUAH"},
+    {pos:4,name:"MOHAMAD FIRDAUS BIN MOHAMMAD RIAN",result:"3.27 M",team:"AKI ANTANOM"}
+  ]},
+  {id: "P2", title:"LOMPAT JAUH PEREMPUAN 12 TKB", winners:[
+    {pos:1,name:"REZELAYNE JUDIP",result:"2.70 M",team:"RENTAP"},
+    {pos:2,name:"NUR QISYATUL QHAYRRA ZANIA BINTI ZAKARIA",result:"2.17 M",team:"AKI ANTANOM"},
+    {pos:3,name:"NUR IZZQUEISHA AIN BINTI JAFNAR",result:"2.13 M",team:"AKI ANTANOM"}
+  ]},
+  {id: "P3", title:"LONTAR PELURU LELAKI 12 TKB", winners:[
+    {pos:1,name:"MOHAMAD AZMIR BIN INDAN",result:"5.03 M",team:"HANG TUAH"},
+    {pos:2,name:"MUHAMMAD FURQAN AL FATIH BIN LURSAN",result:"4.50 M",team:"HANG TUAH"},
+    {pos:3,name:"MOHAMMAD SHAHDIQAH BIN ABDULLAH",result:"4.29 M",team:"AKI ANTANOM"},
+    {pos:4,name:"MOHD ROYY SHAFIE",result:"4.10 M",team:"RENTAP"}
+  ]},
+  {id: "P4", title:"LONTAR PELURU PEREMPUAN 12 TKB", winners:[
+    {pos:1,name:"NURSAZWANI BINTI LISMAN",result:"5.65 M",team:"AKI ANTANOM"},
+    {pos:2,name:"SITTI NUR QIANA UMAIRAH BINTI MAHADI",result:"5.64 M",team:"HANG TUAH"},
+    {pos:3,name:"NORFASHA BINTI AMAN",result:"5.12 M",team:"AKI ANTANOM"},
+    {pos:4,name:"ASMINI BINTI HAMID",result:"5.04 M",team:"MAT SALLEH"}
+  ]},
+  {id: "P5", title:"LOMPAT TINGGI LELAKI 12 TKB", winners:[
+    {pos:1,name:"MOHAMMAD AMIRUL KHAIRUDIN BIN MOHD AZMI",result:"1.10 METER",team:"HANG TUAH"},
+    {pos:2,name:"MOHAMMAD SUFI BIN SEDEDIN",result:"0.93 METER",team:"MAT SALLEH"},
+    {pos:3,name:"MOHAMMAD HARFEY BIN HARDY",result:"0.90 METER",team:"MAT SALLEH"}
+  ]},
+  {id: "P6", title:"LOMPAT TINGGI PEREMPUAN 12 TKB", winners:[
+    {pos:1,name:"SITTY NUR ASYIRAH BINTI ROSLI",result:"1.10 METER",team:"AKI ANTANOM"},
+    {pos:2,name:"NUR ALEYA MAISARA BINTI AMRAN",result:"0.90 METER",team:"MAT SALLEH"},
+    {pos:3,name:"NORFASHA BINTI AMAN",result:"0.85 METER",team:"AKI ANTANOM"}
+  ]}
+];
+
+/* Balapan (diparsing dari PDF yang anda muat naik) */
+const dataBalapan = [
+  {id:"B1", title:"50 METER LELAKI PRASEKOLAH", winners:[
+    {pos:1,name:"MUHAMMAD REZZA ZAKWAN BIN ABDULLAH",result:"14.62",team:"-"},
+    {pos:2,name:"MOHAMMAD AFIQ AMANI BIN GABAN",result:"14.75",team:"-"},
+    {pos:3,name:"MOHAMMAD QAISER BIN BERUSLI",result:"15.31",team:"-"},
+    {pos:4,name:"DANIEL BIN JULMAN",result:"15.50",team:"-"}
+  ]},
+  {id:"B2", title:"50 METER PEREMPUAN PRASEKOLAH", winners:[
+    {pos:1,name:"NUR HAYANA BINTI HARDY",result:"16.31",team:"-"},
+    {pos:2,name:"FIDASARI LIJ BINTI MOHAMMAD RIAN",result:"17.15",team:"-"},
+    {pos:3,name:"NUR ELISYA SAFIYA BINTI NUSRI",result:"17.43",team:"-"},
+    {pos:4,name:"SYIFA NUR UWAIDAH BINTI ANDIKA",result:"19.47",team:"-"}
+  ]},
+  {id:"B3", title:"100 METER LELAKI 9TKB", winners:[
+    {pos:1,name:"DANISH BIN JEFRI",result:"16.72",team:"RENTAP"},
+    {pos:2,name:"MOHAMMAD FIRMAN NAIM BIN MOHAMMAD RIAN",result:"16.94",team:"AKI ANTANOM"},
+    {pos:3,name:"MUHD AL MALIK BIN MOHD KAHIRUL",result:"18.25",team:"RENTAP"},
+    {pos:4,name:"ABD ADH HAKIM BIN ABDULLAH",result:"18.37",team:"HANG TUAH"}
+  ]},
+  {id:"B4", title:"100 METER PEREMPUAN 9TKB", winners:[
+    {pos:1,name:"NURERIYANI SUFI BINTI ABDULLAH",result:"18.53",team:"MAT SALLEH"},
+    {pos:2,name:"NUR QISYATUL QHAYRRA ZANIA BINTI ZAKARIA",result:"18.78",team:"AKI ANTANOM"},
+    {pos:3,name:"NORASLEYANNAH BINTI ABDULLAH",result:"19.19",team:"AKI ANTANOM"},
+    {pos:4,name:"NUR MIA ADRIANA BINTI AMRAN",result:"20.75",team:"RENTAP"}
+  ]},
+  {id:"B5", title:"100 METER LELAKI 12TKB", winners:[
+    {pos:1,name:"MOHAMMAD SHAHFIQ FARHAN BIN DALSAH",result:"16.00",team:"RENTAP"},
+    {pos:2,name:"MOHAMAD FIRDAUS BIN MOHAMMAD RIAN",result:"16.10",team:"AKI ANTANOM"},
+    {pos:3,name:"SAIFUL AZAM BIN ABDULLAH",result:"16.14",team:"MAT SALLEH"},
+    {pos:4,name:"MOHAMAD SYAFIQ BIN SATRIA",result:"16.50",team:"MAT SALLEH"}
+  ]},
+  {id:"B6", title:"100 METER PEREMPUAN 12TKB", winners:[
+    {pos:1,name:"SITTY NUR ASYIRAH BINTI ROSLI",result:"16.62",team:"AKI ANTANOM"},
+    {pos:2,name:"SITTI NUR QIANA UMAIRAH BINTI MAHADI",result:"16.67",team:"HANG TUAH"},
+    {pos:3,name:"NUR FAIEISYA FIETIEYA BINTI ABDULLAH",result:"17.94",team:"MAT SALLEH"},
+    {pos:4,name:"ANGIE CRYSTAL JIMMY",result:"19.28",team:"HANG TUAH"}
+  ]},
+  {id:"B7", title:"200 METER LELAKI 12TKB", winners:[
+    {pos:1,name:"MUHAMMAD SHAFIQ FARHAN BIN DALSAH",result:"35.47",team:"RENTAP"},
+    {pos:2,name:"MOHAMMAD ALFAH BIN ABDULLAH",result:"36.19",team:"AKI ANTANOM"},
+    {pos:3,name:"SAIFUL AZAM BIN ABDULLAH",result:"36.91",team:"MAT SALLEH"},
+    {pos:4,name:"MUHAMMAD EKWAL DON BIN ABDULLAH",result:"42.06",team:"MAT SALLEH"}
+  ]},
+  {id:"B8", title:"200 METER PEREMPUAN 12TKB", winners:[
+    {pos:1,name:"SITI NORHIDAYAH BINTI ABDULLAH",result:"39.06",team:"RENTAP"},
+    {pos:2,name:"ANGIE CRYSTAL JIMMY",result:"40.85",team:"HANG TUAH"},
+    {pos:3,name:"NUR IZZQUEISHA AIN BINTI JAFNAR",result:"46.85",team:"AKI ANTANOM"},
+    {pos:4,name:"NUR SHUHADA BINTI ABDULLAH",result:"52.97",team:"MAT SALLEH"}
+  ]},
+  {id:"B9", title:"80 METER BERPAGAR LELAKI 12TKB", winners:[
+    {pos:1,name:"MOHAMMAD HARFEY BIN HARDY",result:"16.41",team:"MAT SALLEH"},
+    {pos:2,name:"MOHAMMAD ALFAH BIN ABDULLAH",result:"16.72",team:"AKI ANTANOM"},
+    {pos:3,name:"DANIAL BIN ABDULLAH",result:"17.86",team:"RENTAP"},
+    {pos:4,name:"MOHAMMAD MUZAIDIL IDZHAM BIN MASRA",result:"17.89",team:"RENTAP"}
+  ]},
+  {id:"B10", title:"80 METER BERPAGAR PEREMPUAN 12TKB", winners:[
+    {pos:1,name:"SITI NORHIDAYAH BINTI ABDULLAH",result:"15.45",team:"RENTAP"},
+    {pos:2,name:"NUR ALEYA MAISARA BINTI AMRAN",result:"19.60",team:"MAT SALLEH"},
+    {pos:3,name:"NURSAZWANI BINTI LISMAN",result:"20.28",team:"AKI ANTANOM"},
+    {pos:4,name:"REZELAYNE JUDIP",result:"20.97",team:"RENTAP"}
+  ]},
+  {id:"B12", title:"4 X 100 METER LELAKI 12TKB", winners:[
+    {pos:1,name:"Team MAT SALLEH",result:"1:08:87",team:"MAT SALLEH"},
+    {pos:2,name:"Team AKI ANTANOM",result:"1:10:50",team:"AKI ANTANOM"},
+    {pos:3,name:"Team HANG TUAH",result:"1:12:07",team:"HANG TUAH"},
+    {pos:4,name:"Team RENTAP",result:"1:12:60",team:"RENTAP"}
+  ]},
+  {id:"B13", title:"4 X 100 METER PEREMPUAN 12TKB", winners:[
+    {pos:1,name:"Team MAT SALLEH",result:"1:16:84",team:"MAT SALLEH"},
+    {pos:2,name:"Team AKI ANTANOM",result:"1:18:44",team:"AKI ANTANOM"},
+    {pos:3,name:"Team HANG TUAH",result:"1:19:54",team:"HANG TUAH"},
+    {pos:4,name:"Team RENTAP",result:"1:27:37",team:"RENTAP"}
+  ]}
+];
+
+/* Merge */
+let data = dataPadang.concat(dataBalapan);
+
+/* Build team palette */
+const teams = new Set();
+data.forEach(ev=> ev.winners.forEach(w=> { if(w.team && w.team !== "-") teams.add(w.team); }));
+const teamList = Array.from(teams).sort();
+
+/* Assign colours (distinct palette) */
+const palette = ["#0d6efd","#dc3545","#198754","#fd7e14","#6f42c1","#20c997","#e83e8c","#6c757d"];
+const teamColors = {};
+teamList.forEach((t,i)=> teamColors[t] = palette[i % palette.length]);
+
+/* UI helpers */
+const resultsNode = document.getElementById('results');
+const filterEvent = document.getElementById('filter-event');
+const filterTeam = document.getElementById('filter-team');
+const qInput = document.getElementById('q');
+const teamLegend = document.getElementById('team-legend');
+const medalTable = document.getElementById('medal-table');
+const addEvent = document.getElementById('add-event');
+const addTeam = document.getElementById('add-team');
+
+/* populate filters and event list */
+function populateFilters(){
+  data.forEach(ev=>{
+    const opt = document.createElement('option');
+    opt.value = ev.id;
+    opt.textContent = ev.title;
+    filterEvent.appendChild(opt);
+
+    const opt2 = opt.cloneNode(true);
+    addEvent.appendChild(opt2);
+  });
+  teamList.forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    filterTeam.appendChild(opt);
+
+    const opt2 = document.createElement('option');
+    opt2.value = t;
+    opt2.textContent = t;
+    addTeam.appendChild(opt2);
+  });
+
+  // legend
+  teamList.forEach(t=>{
+    const sp = document.createElement('span');
+    sp.textContent = t;
+    sp.style.background = teamColors[t];
+    sp.style.marginRight = "8px";
+    teamLegend.appendChild(sp);
+  });
+}
+
+/* render events */
+function render(list){
+  resultsNode.innerHTML = '';
+  if(list.length===0){ resultsNode.innerHTML = `<div class="alert alert-warning">Tiada keputusan ditemui.</div>`; return; }
+  list.forEach(ev=>{
+    const card = document.createElement('div');
+    card.className = 'card mb-3';
+    const winnersHtml = ev.winners.map(w=>`<tr>
+      <td class="nowrap">${w.pos}</td>
+      <td>${w.name}</td>
+      <td class="nowrap">${w.result}</td>
+      <td><span class="team-chip" style="background:${w.team && teamColors[w.team] ? teamColors[w.team] : '#343a40'}">${w.team}</span></td>
+    </tr>`).join('');
+    card.innerHTML = `<div class="card-body">
+      <div class="d-flex justify-content-between">
+        <div><h5 class="mb-1">${ev.title}</h5><small class="text-muted">Acara ID: ${ev.id} — ${ev.winners.length} peserta</small></div>
+        <div><button class="btn btn-sm btn-outline-secondary" onclick="copyEvent('${ev.id}')">Salin CSV Acara</button></div>
+      </div>
+      <div class="table-responsive mt-3"><table class="table table-sm mb-0">
+        <thead><tr><th>#</th><th>Nama Peserta</th><th>Keputusan</th><th>Pasukan</th></tr></thead>
+        <tbody>${winnersHtml}</tbody>
+      </table></div>
+    </div>`;
+    resultsNode.appendChild(card);
+  });
+}
+
+/* medal tally (count gold/silver/bronze) and points */
+function computeMedals(){
+  const tally = {};
+  data.forEach(ev=>{
+    ev.winners.forEach(w=>{
+      if(!w.team || w.team === "-") return;
+      if(!tally[w.team]) tally[w.team] = {gold:0,silver:0,bronze:0,other:0,points:0};
+    });
+    // assign medals for top 3
+    const sorted = ev.winners.slice().sort((a,b)=> a.pos - b.pos);
+    if(sorted[0] && sorted[0].team && sorted[0].team !== "-"){ tally[sorted[0].team].gold += 1; tally[sorted[0].team].points += 5; }
+    if(sorted[1] && sorted[1].team && sorted[1].team !== "-"){ tally[sorted[1].team].silver += 1; tally[sorted[1].team].points += 3; }
+    if(sorted[2] && sorted[2].team && sorted[2].team !== "-"){ tally[sorted[2].team].bronze += 1; tally[sorted[2].team].points += 1; }
+    // others ignored for points
+  });
+  // render table sorted by points then gold
+  const rows = Object.keys(tally).map(t=> ({team:t, ...tally[t]}));
+  rows.sort((a,b)=> b.points - a.points || b.gold - a.gold || b.silver - a.silver );
+  let html = `<table class="table table-sm mb-0"><thead><tr><th>Pasukan</th><th>G</th><th>S</th><th>B</th><th>Mata</th></tr></thead><tbody>`;
+  rows.forEach(r=>{
+    html += `<tr><td><span style="display:inline-block;width:10px;height:10px;background:${teamColors[r.team]};border-radius:2px;margin-right:8px"></span>${r.team}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td>${r.points}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  medalTable.innerHTML = html;
+}
+
+/* CSV export for all data */
+function toCSV(){
+  const rows = [['Acara','Pos','Nama','Keputusan','Pasukan']];
+  data.forEach(ev=> ev.winners.forEach(w=> rows.push([ev.title,w.pos,w.name,w.result,w.team])));
+  return rows.map(r=> r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\\n');
+}
+
+/* copy single event CSV */
+function copyEvent(evId){
+  const ev = data.find(e => e.id == evId);
+  if(!ev) return alert('Acara tidak ditemui');
+  const rows = [['Acara','Pos','Nama','Keputusan','Pasukan']];
+  ev.winners.forEach(w=> rows.push([ev.title,w.pos,w.name,w.result,w.team]));
+  const csv = rows.map(r=> r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\\n');
+  navigator.clipboard.writeText(csv).then(()=> alert('CSV acara telah disalin ke papan klip'));
+}
+
+/* apply filters */
+function applyFilter(){
+  const q = qInput.value.trim().toLowerCase();
+  const evFilter = filterEvent.value;
+  const teamFilter = filterTeam.value;
+  let out = data.map(ev=> {
+    const winners = ev.winners.filter(w=>{
+      if(teamFilter && w.team !== teamFilter) return false;
+      if(q){
+        const hay = (w.name + ' ' + ev.title + ' ' + w.team + ' ' + w.result).toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+    return {...ev, winners};
+  }).filter(ev=> ev.winners.length>0);
+  if(evFilter){
+    out = out.filter(ev=> String(ev.id) === String(evFilter));
+  }
+  render(out);
+  computeMedals();
+}
+
+/* add result form */
+document.getElementById('add-form').addEventListener('submit', function(e){
+  e.preventDefault();
+  const evId = addEvent.value;
+  const pos = Number(document.getElementById('add-pos').value);
+  const name = document.getElementById('add-name').value.trim();
+  const result = document.getElementById('add-result').value.trim();
+  const team = document.getElementById('add-team').value;
+
+  if(!evId || !pos || !name || !result || !team) return alert('Sila lengkapkan semua medan');
+  const ev = data.find(x=> x.id == evId);
+  if(!ev) return alert('Acara tidak sah');
+  ev.winners.push({pos:pos,name:name,result:result,team:team});
+  // sort by pos
+  ev.winners.sort((a,b)=> a.pos - b.pos);
+  // refresh UI and medals
+  render(data);
+  computeMedals();
+  alert('Keputusan telah ditambah (disimpan sementara dalam sesi).');
+  this.reset();
+});
+
+/* init */
+populateFilters();
+render(data);
+computeMedals();
+
+/* CSV download */
+document.getElementById('download-csv-top').addEventListener('click', ()=>{
+  const csv = toCSV();
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'keputusan_sukan_sk_mapan_2025_gabungan.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+/* expose globals for console debug */
+window._SK_DATA = data;
+window.teamColors = teamColors;
+</script>
+</body>
+</html>
